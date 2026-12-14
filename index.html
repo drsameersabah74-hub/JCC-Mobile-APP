@@ -1,0 +1,867 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="theme-color" content="#0f2a43">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" field="تطبيق الميدان">
+<title>تطبيق الميدان - تسجيل البلاغات</title>
+<link rel="preconnect" href="https://cdnjs.cloudflare.com">
+<link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html { font-size: 16px; }
+  body {
+    font-family: 'Segoe UI', 'Roboto', 'Tahoma', 'Arial', sans-serif;
+    background: #0b1624;
+    color: #e8eef5;
+    direction: rtl;
+    height: 100vh;
+    width: 100vw;
+    overflow: hidden;
+    -webkit-tap-highlight-color: transparent;
+  }
+  /* ---------- App Shell ---------- */
+  #app { height: 100vh; width: 100vw; position: relative; }
+  .screen { display: none; position: absolute; inset: 0; overflow-y: auto; padding-bottom: 24px; }
+  .screen.active { display: block; }
+
+  /* ---------- Header ---------- */
+  .header {
+    height: 64px;
+    background: linear-gradient(135deg, #0f2a43 0%, #16324f 100%);
+    display: flex;
+    align-items: center;
+    padding: 0 16px;
+    position: sticky;
+    top: 0;
+    z-index: 10;
+    box-shadow: 0 2px 12px rgba(0,0,0,0.35);
+  }
+  .header .back { color: #9fb3c8; margin-left: 8px; font-size: 1.35rem; cursor: pointer; }
+  .header h1 { flex: 1; font-size: 1.05rem; font-weight: 700; letter-spacing: 0.2px; color: #ffffff; text-align: center; }
+  .header .close { color: #9fb3c8; font-size: 1.4rem; cursor: pointer; }
+  .header .close:hover { color: #fff; }
+
+  /* ---------- Welcome Screen ---------- */
+  .welcome { display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 24px 20px; height: 100%; }
+  .welcome .hero { width: 88px; height: 88px; border-radius: 24px; background: linear-gradient(135deg, #14b8a6, #0d9488); display: flex; align-items: center; justify-content: center; margin-bottom: 20px; box-shadow: 0 10px 30px rgba(20,184,166,0.35); }
+  .welcome .hero i { color: #fff; font-size: 2.2rem; }
+  .welcome h2 { font-size: 1.8rem; font-weight: 800; color: #fff; margin-bottom: 8px; letter-spacing: 0.3px; line-height: 1.25; }
+  .welcome p { font-size: 0.95rem; color: #b9c6d4; max-width: 260px; line-height: 1.55; margin-bottom: 32px; }
+  .btn-primary, .btn-secondary {
+    width: 100%; max-width: 320px; padding: 14px 20px; border-radius: 12px; font-size: 1rem; font-weight: 700;
+    border: none; cursor: pointer; margin-bottom: 12px; transition: transform 0.12s, box-shadow 0.12s; text-align: center; display: inline-block;
+  }
+  .btn-primary:active, .btn-secondary:active { transform: scale(0.97); }
+  .btn-primary { background: #14b8a6; color: #fff; box-shadow: 0 6px 20px rgba(20,184,166,0.35); }
+  .btn-secondary { background: transparent; color: #14b8a6; border: 1.5px solid #14b8a6; box-shadow: none; }
+
+  /* ---------- Category Grid ---------- */
+  .categories { padding: 16px 14px 24px; max-width: 500px; margin: 0 auto; }
+  .section-title { font-size: 0.9rem; font-weight: 800; color: #8aa3b8; margin-bottom: 14px; letter-spacing: 0.6px; text-transform: uppercase; }
+  .grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
+  .card {
+    position: relative; height: 100px; border-radius: 14px; display: flex; flex-direction: column; align-items: center; justify-content: center;
+    cursor: pointer; border: 1px solid rgba(255,255,255,0.06); transition: transform 0.12s, box-shadow 0.12s, border-color 0.12s;
+    background: rgba(255,255,255,0.03);
+  }
+  .card:active { transform: scale(0.96); }
+  .card.selected { border-color: #3b82f6; box-shadow: 0 0 0 3px rgba(59,130,246,0.18); }
+  .card .badge { position: absolute; top: 8px; right: 8px; width: 20px; height: 20px; border-radius: 50%; background: #10b981; color: #fff; font-size: 0.65rem; font-weight: 800; display: flex; align-items: center; justify-content: center; border: 2px solid #0b1624; }
+  .card i { font-size: 1.55rem; margin-bottom: 6px; filter: drop-shadow(0 2px 4px rgba(0,0,0,0.3)); }
+  .card span { font-size: 0.82rem; font-weight: 700; color: #e8eef5; line-height: 1.15; text-align: center; }
+
+  /* ---------- Report Form ---------- */
+  .form-wrap { padding: 16px 18px 20px; max-width: 480px; margin: 0 auto; }
+  .form-header { display: flex; align-items: center; gap: 10px; margin-bottom: 18px; padding-bottom: 12px; border-bottom: 1px solid rgba(255,255,255,0.08); }
+  .form-header .cat-icon { width: 40px; height: 40px; border-radius: 10px; display: flex; align-items: center; justify-content: center; font-size: 1.35rem; }
+  .form-header h3 { font-size: 1.05rem; font-weight: 800; color: #fff; flex: 1; }
+  .form-header .remove { color: #94a3b8; font-size: 1.4rem; cursor: pointer; }
+  .form-header .remove:hover { color: #fff; }
+
+  .field { margin-bottom: 16px; }
+  .field label { font-size: 0.82rem; font-weight: 700; color: #94a3b8; margin-bottom: 6px; display: block; letter-spacing: 0.4px; }
+  .field input, .field textarea {
+    width: 100%; padding: 11px 14px; border-radius: 10px; border: 1px solid rgba(255,255,255,0.12);
+    background: rgba(255,255,255,0.04); color: #e8eef5; font-size: 0.95rem; outline: none; transition: border-color 0.15s, box-shadow 0.15s;
+  }
+  .field input:focus, .field textarea:focus { border-color: #14b8a6; box-shadow: 0 0 0 3px rgba(20,184,166,0.15); }
+  .field textarea { resize: vertical; min-height: 80px; }
+
+  /* Photo capture */
+  .photo-label { font-size: 0.82rem; font-weight: 700; color: #94a3b8; margin-bottom: 8px; display: block; letter-spacing: 0.4px; }
+  .photo-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 10px; }
+  .photo-slot { position: relative; aspect-ratio: 1; border-radius: 10px; border: 1.5px dashed rgba(255,255,255,0.14); background: rgba(255,255,255,0.03); display: flex; flex-direction: column; align-items: center; justify-content: center; cursor: pointer; color: #64748b; font-size: 0.75rem; transition: border-color 0.15s, background 0.15s; }
+  .photo-slot:hover { border-color: #14b8a6; background: rgba(20,184,166,0.06); }
+  .photo-slot input { position: absolute; inset: 0; opacity: 0; cursor: pointer; width: 100%; height: 100%; }
+  .photo-slot.has-photo { border-style: solid; border-color: #10b981; background: rgba(16,185,129,0.08); color: #10b981; }
+  .photo-slot img { width: 100%; height: 100%; object-fit: cover; border-radius: 8px; display: block; }
+  .photo-slot .del { position: absolute; top: -6px; right: -6px; width: 22px; height: 22px; border-radius: 50%; background: #ef4444; color: #fff; font-size: 0.85rem; display: flex; align-items: center; justify-content: center; box-shadow: 0 2px 6px rgba(0,0,0,0.3); cursor: pointer; z-index: 5; }
+  .photo-slot .del:active { transform: scale(0.9); }
+  .photo-hint { font-size: 0.72rem; color: #64748b; margin-top: 4px; }
+
+  /* ---------- Bottom GPS Bar ---------- */
+  .gps-bar { position: fixed; bottom: 0; left: 0; right: 0; background: #111d2c; border-top: 1px solid rgba(255,255,255,0.08); padding: 10px 16px; display: flex; align-items: center; justify-content: space-between; font-size: 0.78rem; color: #94a3b8; z-index: 100; }
+  .gps-bar .dot { width: 6px; height: 6px; border-radius: 50%; background: #10b981; display: inline-block; margin-right: 6px; animation: pulse 2s infinite; }
+  @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.45} }
+  .gps-bar span { font-weight: 700; color: #e8eef5; }
+
+  /* ---------- Records List ---------- */
+  .records { padding: 16px 18px; max-width: 520px; margin: 0 auto; }
+  .record-item { background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.06); border-radius: 12px; padding: 14px; margin-bottom: 12px; display: flex; flex-direction: column; gap: 8px; }
+  .record-item .row { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+  .record-item .cat { font-size: 0.78rem; font-weight: 800; padding: 2px 8px; border-radius: 6px; background: rgba(59,130,246,0.12); color: #93c5fd; }
+  .record-item .time { font-size: 0.78rem; color: #64748b; font-weight: 700; }
+  .record-item .desc { font-size: 0.9rem; color: #e8eef5; line-height: 1.4; }
+  .record-item .photos { display: flex; gap: 6px; margin-top: 4px; flex-wrap: wrap; }
+  .record-item .photos img { width: 44px; height: 44px; border-radius: 6px; object-fit: cover; border: 1px solid rgba(255,255,255,0.1); }
+  .record-item .meta { font-size: 0.72rem; color: #64748b; margin-top: 2px; }
+
+  .empty-state { text-align: center; padding: 40px 20px; color: #64748b; }
+  .empty-state i { font-size: 2.5rem; margin-bottom: 12px; color: #475569; }
+  .empty-state h3 { font-size: 1rem; font-weight: 800; color: #94a3b8; margin-bottom: 6px; }
+
+  /* ---------- Toast ---------- */
+  #toast { position: fixed; bottom: 120px; left: 50%; transform: translateX(-50%) translateY(100px); background: #0f172a; color: #fff; padding: 10px 18px; border-radius: 10px; font-size: 0.88rem; font-weight: 700; opacity: 0; transition: opacity 0.25s, transform 0.25s; z-index: 200; border: 1px solid rgba(255,255,255,0.08); }
+  #toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+  /* ---------- Modal ---------- */
+  .modal { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.55); z-index: 300; align-items: center; justify-content: center; padding: 20px; }
+  .modal.active { display: flex; }
+  .modal-content { background: #0f172a; border-radius: 16px; width: 100%; max-width: 380px; max-height: 85vh; overflow-y: auto; border: 1px solid rgba(255,255,255,0.08); }
+  .modal-header { padding: 16px 20px; border-bottom: 1px solid rgba(255,255,255,0.06); display: flex; justify-content: space-between; align-items: center; }
+  .modal-header h3 { font-size: 1rem; font-weight: 800; color: #fff; }
+  .modal-body { padding: 16px 20px; }
+  .modal-footer { padding: 12px 20px; border-top: 1px solid rgba(255,255,255,0.06); display: flex; gap: 10px; justify-content: flex-end; }
+  .btn-outline { background: transparent; border: 1px solid rgba(255,255,255,0.18); color: #e8eef5; padding: 8px 16px; border-radius: 8px; font-weight: 700; font-size: 0.9rem; cursor: pointer; }
+  .btn-outline:hover { background: rgba(255,255,255,0.05); }
+  .btn-danger-outline { color: #f87171; border-color: rgba(248,113,113,0.35); }
+  .btn-danger-outline:hover { background: rgba(248,113,113,0.08); }
+
+  .photo-preview { width: 100%; height: 200px; border-radius: 10px; object-fit: cover; border: 1px solid rgba(255,255,255,0.08); margin-bottom: 10px; }
+
+  /* Camera modal */
+  .camera-modal { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.9); z-index: 400; align-items: center; justify-content: center; padding: 20px; flex-direction: column; }
+  .camera-modal.active { display: flex; }
+  .camera-view { width: 100%; max-width: 360px; aspect-ratio: 4/3; border-radius: 14px; overflow: hidden; border: 2px solid rgba(255,255,255,0.12); background: #000; position: relative; margin-bottom: 12px; }
+  .camera-view video { width: 100%; height: 100%; object-fit: cover; display: block; transform: scaleX(-1); }
+  .camera-view canvas { display: none; }
+  .camera-actions { display: flex; gap: 10px; align-items: center; justify-content: center; }
+  .camera-actions .btn-capture { background: #fff; border: none; width: 62px; height: 62px; border-radius: 50%; font-size: 1.5rem; cursor: pointer; box-shadow: 0 4px 12px rgba(0,0,0,0.3); display: flex; align-items: center; justify-content: center; color: #0b1624; }
+  .camera-actions .btn-capture:active { transform: scale(0.93); }
+  .camera-actions .btn-switch { background: rgba(255,255,255,0.15); border: 1px solid rgba(255,255,255,0.3); color: #fff; width: 44px; height: 44px; border-radius: 12px; font-size: 1rem; cursor: pointer; display: flex; align-items: center; justify-content: center; }
+  .camera-actions .btn-close-cam { background: #ef4444; border: none; color: #fff; width: 44px; height: 44px; border-radius: 12px; font-size: 1rem; cursor: pointer; display: flex; align-items: center; justify-content: center; }
+  .camera-hint { color: #94a3b8; font-size: 0.8rem; margin-top: 10px; text-align: center; }
+
+  .csv-actions { display: flex; gap: 10px; margin-top: 18px; }
+  .btn-success { background: #10b981; color: #fff; border: none; padding: 10px 18px; border-radius: 10px; font-weight: 800; font-size: 0.9rem; cursor: pointer; flex: 1; }
+  .btn-success:active { transform: scale(0.97); }
+  .btn-ghost { background: transparent; border: 1px solid rgba(255,255,255,0.18); color: #e8eef5; padding: 10px 16px; border-radius: 10px; font-weight: 700; font-size: 0.9rem; cursor: pointer; flex: 1; }
+  .btn-ghost:active { background: rgba(255,255,255,0.05); }
+
+  /* ---------- Utility ---------- */
+  .hidden { display: none !important; }
+  .text-center { text-align: center; }
+  .mt-12 { margin-top: 12px; }
+
+  /* Category colors */
+  .c-emergency { background: linear-gradient(135deg, #ef4444, #dc2626); color: #fff; }
+  .c-emergency i { color: #fff; }
+  .c-sign { background: linear-gradient(135deg, #22d3ee, #0891b2); color: #0b1624; }
+  .c-sign i { color: #0b1624; }
+  .c-marker { background: linear-gradient(135deg, #fbbf24, #d97706); color: #0b1624; }
+  .c-marker i { color: #0b1624; }
+  .c-litter { background: linear-gradient(135deg, #94a3b8, #64748b); color: #fff; }
+  .c-litter i { color: #fff; }
+  .c-vegetation { background: linear-gradient(135deg, #4ade80, #15803d); color: #0b1624; }
+  .c-vegetation i { color: #0b1624; }
+  .c-roadkill { background: linear-gradient(135deg, #a78bfa, #7c3aed); color: #fff; }
+  .c-roadkill i { color: #fff; }
+  .c-rubble { background: linear-gradient(135deg, #c084fc, #8b5cf6); color: #fff; }
+  .c-rubble i { color: #fff; }
+  .c-other { background: linear-gradient(135deg, #f472b6, #db2777); color: #fff; }
+  .c-other i { color: #fff; }
+</style>
+</head>
+<body>
+
+<div id="app">
+
+  <!-- ===== Welcome Screen ===== -->
+  <div class="screen active" id="screen-welcome">
+    <div class="welcome">
+      <div class="hero"><i class="fa-solid fa-location-dot"></i></div>
+      <h2>تطبيق الميدان</h2>
+      <p>سجل البلاغات الميدانية مع الصور والموقع تلقائياً، ثم صدّر البيانات كجدول CSV للتحميل وعرضها على لوحة التحكم.</p>
+      <button class="btn-primary" onclick="app.openLogin()">تسجيل الدخول</button>
+      <button class="btn-secondary" onclick="app.enterAsGuest()">المتابعة كضيف</button>
+      <button class="btn-secondary" onclick="app.show('screen-records')">عرض السجلات المحفوظة</button>
+    </div>
+  </div>
+
+  <!-- ===== Login Modal ===== -->
+  <div class="modal" id="modal-login">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h3>تسجيل الدخول</h3>
+        <button class="btn-outline" onclick="app.closeLogin()">إغلاق</button>
+      </div>
+      <div class="modal-body">
+        <div class="field" style="margin-bottom:14px;">
+          <label>اسم المستخدم</label>
+          <input type="text" id="inp-user" placeholder="أدخل اسم المستخدم">
+        </div>
+        <div class="field" style="margin-bottom:10px;">
+          <label>كلمة المرور</label>
+          <input type="password" id="inp-pass" placeholder="أدخل كلمة المرور">
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn-outline" onclick="app.closeLogin()">إلغاء</button>
+        <button class="btn-success" onclick="app.doLogin()">تسجيل الدخول</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== Categories Screen ===== -->
+  <div class="screen" id="screen-categories">
+    <div class="header">
+      <span class="back" onclick="app.goBack()"><i class="fa-solid fa-chevron-left"></i></span>
+      <h1>اختر نوع البلاغ</h1>
+      <span class="close" onclick="app.logout()"><i class="fa-solid fa-right-from-bracket"></i></span>
+      <span class="view-records" onclick="app.show('screen-records')"><i class="fa-solid fa-list"></i></span>
+    </div>
+    <div class="categories">
+      <div class="section-title">التصنيفات الميدانية</div>
+      <div class="grid">
+        <div class="card c-emergency" onclick="app.selectCategory('emergency','طوارئ / إنقاذ', 'c-emergency', '#ef4444')" id="cat-emergency">
+          <i class="fa-solid fa-triangle-exclamation"></i><span>طوارئ</span>
+        </div>
+        <div class="card c-sign" onclick="app.selectCategory('sign','لوحات إشارات طرقية', 'c-sign', '#22d3ee')" id="cat-sign">
+          <i class="fa-solid fa-square"></i><span>إشارات</span>
+        </div>
+        <div class="card c-marker" onclick="app.selectCategory('marker','علامة طريق', 'c-marker', '#fbbf24')" id="cat-marker">
+          <i class="fa-solid fa-cone"></i><span>علامة</span>
+        </div>
+        <div class="card c-litter" onclick="app.selectCategory('litter','نفايات / قمامة', 'c-litter', '#94a3b8')" id="cat-litter">
+          <i class="fa-solid fa-trash"></i><span>نفايات</span>
+        </div>
+        <div class="card c-vegetation" onclick="app.selectCategory('vegetation','نباتات / أشجار', 'c-vegetation', '#4ade80')" id="cat-vegetation">
+          <i class="fa-solid fa-tree"></i><span>نباتات</span>
+        </div>
+        <div class="card c-roadkill" onclick="app.selectCategory('roadkill','نفوق حيوان', 'c-roadkill', '#a78bfa')" id="cat-roadkill">
+          <i class="fa-solid fa-paw"></i><span>حيوان نفوق</span>
+        </div>
+        <div class="card c-rubble" onclick="app.selectCategory('rubble','أنقاض / ركام', 'c-rubble', '#c084fc')" id="cat-rubble">
+          <i class="fa-solid fa-bricks"></i><span>أنقاض</span>
+        </div>
+        <div class="card c-other" onclick="app.selectCategory('other','أخرى', 'c-other', '#f472b6')" id="cat-other">
+          <i class="fa-solid fa-circle-ellipsis"></i><span>أخرى</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== Report Form Screen ===== -->
+  <div class="screen" id="screen-form">
+    <div class="header">
+      <span class="back" onclick="app.goBackToCats()"><i class="fa-solid fa-chevron-left"></i></span>
+      <h1>إبلاغ جديد</h1>
+      <span></span>
+    </div>
+    <div class="form-wrap">
+      <div class="form-header">
+        <div class="cat-icon" id="form-cat-icon">📋</div>
+        <h3 id="form-cat-name">نوع البلاغ</h3>
+        <span class="remove" onclick="app.goBackToCats()"><i class="fa-solid fa-xmark"></i></span>
+      </div>
+
+      <div class="field" id="fields-dynamic">
+        <!-- الحقول الأساسية الخاصة بكل تصنيف تُولد هنا تلقائياً -->
+      </div>
+
+      <div class="field">
+        <label>وصف البلاغ (اختياري)</label>
+        <textarea id="inp-desc" rows="3" placeholder="أضف ملاحظات إضافية حول البلاغ..."></textarea>
+      </div>
+
+      <div class="field">
+        <label class="photo-label">الصور (حتى 3 صور)</label>
+        <div class="photo-grid" id="photo-grid">
+          <div class="photo-slot" onclick="app.openCamera(0)">
+            <i class="fa-solid fa-camera" style="font-size:1.4rem; margin-bottom:4px;"></i>
+            <span>صورة 1</span>
+            <input type="file" id="photo-input-0" accept="image/*" onchange="app.handlePhoto(0, this)">
+          </div>
+          <div class="photo-slot" onclick="app.openCamera(1)">
+            <i class="fa-solid fa-camera" style="font-size:1.4rem; margin-bottom:4px;"></i>
+            <span>صورة 2</span>
+            <input type="file" id="photo-input-1" accept="image/*" onchange="app.handlePhoto(1, this)">
+          </div>
+          <div class="photo-slot" onclick="app.openCamera(2)">
+            <i class="fa-solid fa-camera" style="font-size:1.4rem; margin-bottom:4px;"></i>
+            <span>صورة 3</span>
+            <input type="file" id="photo-input-2" accept="image/*" onchange="app.handlePhoto(2, this)">
+          </div>
+        </div>
+        <div class="photo-hint">اضغط على كل خانة لالتقاط صورة مباشرة أو اختيارها من المعرض</div>
+      </div>
+      <!-- Camera fallback (laptop/webcam) -->
+      <div class="camera-modal" id="camera-modal">
+        <div class="camera-view">
+          <video id="camera-video" autoplay playsinline muted></video>
+          <canvas id="camera-canvas" style="display:none;"></canvas>
+        </div>
+        <div class="camera-actions">
+          <button class="btn-close-cam" onclick="app.closeCamera()"><i class="fa-solid fa-xmark"></i></button>
+          <button class="btn-capture" onclick="app.capturePhoto()"><i class="fa-solid fa-camera"></i></button>
+          <button class="btn-switch" onclick="app.switchCamera()"><i class="fa-solid fa-arrows-rotate"></i></button>
+        </div>
+        <div class="camera-hint">اضغط على زر الكاميرا لالتقاط الصورة</div>
+      </div>
+
+      <div class="csv-actions mt-12">
+        <button class="btn-ghost" onclick="app.goBackToCats()">إلغاء</button>
+        <button class="btn-success" onclick="app.saveRecord()">حفظ التسجيل</button>
+      </div>
+    </div>
+    <div class="gps-bar" id="gps-bar-form">
+      <span><span class="dot"></span>إعادة تحديد الموقع</span>
+      <span id="gps-text-form">جارٍ تحديد الموقع…</span>
+    </div>
+  </div>
+
+  <!-- ===== Records Screen ===== -->
+  <div class="screen" id="screen-records">
+    <div class="header">
+      <span class="back" onclick="app.goHome()"><i class="fa-solid fa-chevron-left"></i></span>
+      <h1>التسجيلات المسجلة</h1>
+      <span class="close" onclick="app.exportCSV()"><i class="fa-solid fa-download"></i></span>
+    </div>
+    <div class="records" id="records-list">
+      <!-- records injected here -->
+    </div>
+    <div class="empty-state hidden" id="records-empty">
+      <i class="fa-solid fa-inbox"></i>
+      <h3>لا توجد تسجيلات بعد</h3>
+      <p style="font-size:0.85rem; color:#64748b;">ابدأ بتسجيل بلاغ جديد من الشاشة الرئيسية.</p>
+    </div>
+    <div class="csv-actions mt-12">
+      <button class="btn-ghost" onclick="app.goHome()">العودة للرئيسية</button>
+      <button class="btn-success" onclick="app.exportCSV()">تصدير CSV</button>
+    </div>
+  </div>
+
+  <!-- Photo Preview Modal -->
+  <div class="modal" id="modal-photo">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h3>معاينة الصورة</h3>
+        <button class="btn-outline" onclick="app.closePhoto()">إغلاق</button>
+      </div>
+      <div class="modal-body">
+        <img id="photo-preview-img" class="photo-preview" src="" alt="">
+        <div style="margin-top:12px; font-size:0.82rem; color:#64748b;">اضغط على الصورة للتكبير / الإغلاق</div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn-outline" onclick="app.closePhoto()">إغلاق</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast -->
+  <div id="toast">تمت العملية بنجاح</div>
+
+</div>
+
+<script>
+/* ====================== Application Logic ====================== */
+const app = (() => {
+  let currentUser = 'ضيف';
+  let currentCategory = null; // {key, name, cls, color}
+  let photos = [null, null, null]; // Base64 data URLs
+  let gpsWatcher = null;
+  let lastLocation = null;
+  let lastAccuracy = null;
+
+  const STORAGE_KEY = 'field_app_records_v1';
+
+  const categoriesMeta = {
+    emergency: { key:'emergency', name:'طوارئ / إنقاذ', cls:'c-emergency', color:'#ef4444', icon:'fa-triangle-exclamation' },
+    sign:      { key:'sign',      name:'لوحات إشارات طرقية', cls:'c-sign', color:'#22d3ee', icon:'fa-square' },
+    marker:    { key:'marker',    name:'علامة طريق', cls:'c-marker', color:'#fbbf24', icon:'fa-cone' },
+    litter:    { key:'litter',    name:'نفايات / قمامة', cls:'c-litter', color:'#94a3b8', icon:'fa-trash' },
+    vegetation:{ key:'vegetation',name:'نباتات / أشجار', cls:'c-vegetation', color:'#4ade80', icon:'fa-tree' },
+    roadkill:  { key:'roadkill',  name:'نفوق حيوان', cls:'c-roadkill', color:'#a78bfa', icon:'fa-paw' },
+    rubble:    { key:'rubble',    name:'أنقاض / ركام', cls:'c-rubble', color:'#c084fc', icon:'fa-bricks' },
+    other:     { key:'other',     name:'أخرى', cls:'c-other', color:'#f472b6', icon:'fa-circle-ellipsis' },
+  };
+
+  /* ---------- Navigation ---------- */
+  function show(id) {
+    document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+    const el = document.getElementById(id);
+    if (el) el.classList.add('active');
+    if (id === 'screen-records') renderRecords();
+  }
+
+  function goHome() { show('screen-welcome'); currentCategory = null; photos = [null,null,null]; }
+  function goBack() {
+    if (currentCategory) { show('screen-categories'); currentCategory = null; photos = [null,null,null]; }
+    else goHome();
+  }
+  function goBackToCats() { show('screen-categories'); currentCategory = null; photos = [null,null,null]; }
+  function openLogin() { document.getElementById('modal-login').classList.add('active'); }
+  function closeLogin() { document.getElementById('modal-login').classList.remove('active'); }
+  function enterAsGuest() { currentUser = 'ضيف'; goHome(); }
+  function doLogin() {
+    const u = document.getElementById('inp-user').value.trim();
+    if (u) currentUser = u;
+    closeLogin();
+    document.getElementById('inp-user').value = '';
+    document.getElementById('inp-pass').value = '';
+    show('screen-categories');
+  }
+  function logout() { goHome(); }
+
+  /* ---------- Category selection ---------- */
+  function selectCategory(key, name, cls, color) {
+    currentCategory = categoriesMeta[key];
+    photos = [null, null, null];
+    // reset photo slots
+    [0,1,2].forEach(i => {
+      const slot = document.querySelectorAll('.photo-slot')[i];
+      slot.classList.remove('has-photo');
+      slot.innerHTML = `<i class="fa-solid fa-camera" style="font-size:1.4rem; margin-bottom:4px;"></i><span>صورة ${i+1}</span>`;
+      const inp = document.getElementById('photo-input-'+i);
+      if (inp) inp.value = '';
+    });
+    document.getElementById('form-cat-icon').className = 'cat-icon ' + cls;
+    document.getElementById('form-cat-icon').innerHTML = `<i class="fa-solid ${currentCategory.icon}"></i>`;
+    document.getElementById('form-cat-name').textContent = currentCategory.name;
+    document.getElementById('inp-desc').value = '';
+    generateFields(currentCategory.key);
+    show('screen-form');
+    initGPS();
+  }
+
+  function generateFields(categoryKey) {
+    const container = document.getElementById('fields-dynamic');
+    container.innerHTML = '';
+
+    const fields = getFieldsForCategory(categoryKey);
+
+    fields.forEach(f => {
+      const fieldDiv = document.createElement('div');
+      fieldDiv.className = 'field';
+      fieldDiv.innerHTML = `<label>${f.label}</label><input type="text" id="${f.id}" placeholder="${f.placeholder}">`;
+      container.appendChild(fieldDiv);
+    });
+  }
+
+  function getFieldsForCategory(categoryKey) {
+    const fieldSets = {
+      emergency: [
+        { id: 'emergency_type', label: 'نوع الطوارئ', placeholder: 'مثال: حريق، غرق، انهيار' },
+        { id: 'priority_level', label: 'مستوى الأولوية', placeholder: 'مرتفع / متوسط / منخفض' },
+        { id: 'people_involved', label: 'عدد الأشخاص المتضررين', placeholder: 'مثال: 5' }
+      ],
+      sign: [
+        { id: 'sign_type', label: 'نوع اللوحة', placeholder: 'مثال: تحذير، إرشاد، تنظيم' },
+        { id: 'sign_condition', label: 'حالة اللوحة', placeholder: 'مثال: سليمة، مكسورة، مفقودة' },
+        { id: 'sign_location', label: 'موقع اللوحة', placeholder: 'مثال: تقاطع الكورنيش' }
+      ],
+      marker: [
+        { id: 'marker_type', label: 'نوع العلامة', placeholder: 'مثال: مخروطي، تحذيري، إرشادي' },
+        { id: 'marker_color', label: 'لون العلامة', placeholder: 'مثال: أحمر، أصفر، أزرق' },
+        { id: 'marker_status', label: 'حالة العلامة', placeholder: 'مثال: موجودة، مفقودة، تالفة' }
+      ],
+      litter: [
+        { id: 'litter_type', label: 'نوع النفايات', placeholder: 'مثال: بلاستيك، زجاج، عضوية' },
+        { id: 'litter_volume', label: 'الحجم المقدر', placeholder: 'مثال: صغير، متوسط، كبير' },
+        { id: 'litter_location', label: 'موقع النفايات', placeholder: 'مثال: جانب الطريق' }
+      ],
+      vegetation: [
+        { id: 'veg_type', label: 'نوع النبات', placeholder: 'مثال: شجرة، شجيرة، عشب' },
+        { id: 'veg_condition', label: 'حالة النبات', placeholder: 'مثال: صحي، جاف، متدلي' },
+        { id: 'veg_location', label: 'موقع النبات', placeholder: 'مثال: حديقة عامة، جانب الطريق' }
+      ],
+      roadkill: [
+        { id: 'animal_type', label: 'نوع الحيوان', placeholder: 'مثال: كلب، قطة، طائر' },
+        { id: 'animal_size', label: 'حجم الحيوان', placeholder: 'مثال: صغير، متوسط، كبير' },
+        { id: 'animal_location', label: 'موقع الحيوان', placeholder: 'مثال: وسط الطريق، كتف الطريق' }
+      ],
+      rubble: [
+        { id: 'rubble_type', label: 'نوع الأنقاض', placeholder: 'مثال: إسمنت، حجارة، حديد' },
+        { id: 'rubble_volume', label: 'الحجم المقدر', placeholder: 'مثال: صغير، متوسط، كبير' },
+        { id: 'rubble_location', label: 'موقع الأنقاض', placeholder: 'مثال: جانب الرصيف، وسط الطريق' }
+      ],
+      other: [
+        { id: 'other_detail', label: 'تفاصيل البلاغ', placeholder: 'أضف تفاصيل إضافية' }
+      ]
+    };
+
+    return fieldSets[categoryKey] || fieldSets.other;
+  }
+
+  /* ---------- GPS ---------- */
+  function initGPS() {
+    updateGPSText('جارٍ تحديد الموقع…');
+    if (!navigator.geolocation) {
+      updateGPSText('الموقع غير مدعوم في هذا المتصفح');
+      return;
+    }
+    if (gpsWatcher) navigator.geolocation.clearWatch(gpsWatcher);
+    gpsWatcher = navigator.geolocation.watchPosition(
+      pos => {
+        lastLocation = { lat: pos.coords.latitude, lon: pos.coords.longitude };
+        lastAccuracy = pos.coords.accuracy;
+        updateGPSText('دقة الموقع: ' + Math.round(pos.coords.accuracy) + ' قدم');
+      },
+      err => {
+        updateGPSText('غير ممكن تحديد الموقع تلقائياً');
+        console.error(err);
+      },
+      { enableHighAccuracy: true, maximumAge: 10000, timeout: 15000 }
+    );
+  }
+
+  function updateGPSText(txt) {
+    const el = document.getElementById('gps-text-form');
+    if (el) el.textContent = txt;
+  }
+
+  /* ---------- Photos ---------- */
+  function handlePhoto(idx, input) {
+    const file = input.files && input.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = e => {
+      photos[idx] = e.target.result;
+      renderPhotoSlot(idx);
+    };
+    reader.readAsDataURL(file);
+  }
+  function removePhoto(idx) {
+    photos[idx] = null;
+    const inp = document.getElementById('photo-input-'+idx);
+    if (inp) inp.value = '';
+    renderPhotoSlot(idx);
+  }
+  function renderPhotoSlot(idx) {
+    const slots = document.querySelectorAll('.photo-slot');
+    const slot = slots[idx];
+    if (photos[idx]) {
+      slot.classList.add('has-photo');
+      slot.innerHTML = `<img src="${photos[idx]}" alt="صورة ${idx+1}"><div class="del" onclick="event.stopPropagation(); app.removePhoto(${idx})">&times;</div>`;
+      slot.querySelector('img').onclick = () => app.previewPhoto(idx);
+    } else {
+      slot.classList.remove('has-photo');
+      slot.innerHTML = `<i class="fa-solid fa-camera" style="font-size:1.4rem; margin-bottom:4px;"></i><span>صورة ${idx+1}</span>`;
+      slot.onclick = () => openCamera(idx);
+    }
+  }
+  function previewPhoto(idx) {
+    if (!photos[idx]) return;
+    document.getElementById('photo-preview-img').src = photos[idx];
+    document.getElementById('modal-photo').classList.add('active');
+  }
+  function closePhoto() { document.getElementById('modal-photo').classList.remove('active'); }
+  function openCamera(idx) {
+    const modal = document.getElementById('camera-modal');
+    const video = document.getElementById('camera-video');
+    const canvas = document.getElementById('camera-canvas');
+    const context = canvas.getContext('2d');
+    window.currentPhotoIdx = idx;
+
+    modal.classList.add('active');
+
+    navigator.mediaDevices.getUserMedia({ video: true, audio: false })
+      .then(stream => {
+        video.srcObject = stream;
+        video.play();
+      })
+      .catch(err => {
+        console.error('Camera error:', err);
+        alert('لا يمكن الوصول إلى الكاميرا. يرجى اختيار صورة من المعرض.');
+        closeCamera();
+      });
+  }
+  function closeCamera() {
+    const modal = document.getElementById('camera-modal');
+    modal.classList.remove('active');
+    const video = document.getElementById('camera-video');
+    if (video.srcObject) {
+      video.srcObject.getTracks().forEach(track => track.stop());
+      video.srcObject = null;
+    }
+  }
+  function capturePhoto() {
+    const video = document.getElementById('camera-video');
+    const canvas = document.getElementById('camera-canvas');
+    const context = canvas.getContext('2d');
+
+    if (video.videoWidth > 0 && video.videoHeight > 0) {
+      canvas.width = video.videoWidth;
+      canvas.height = video.videoHeight;
+      context.drawImage(video, 0, 0, canvas.width, canvas.height);
+      const dataURL = canvas.toDataURL('image/png');
+      photos[window.currentPhotoIdx] = dataURL;
+      renderPhotoSlot(window.currentPhotoIdx);
+      closeCamera();
+      return true;
+    }
+    alert('لم يتم تجهيز الكاميرا بعد. يرجى الانتظار قليلاً');
+    return false;
+  }
+  function switchCamera() {
+    alert('تغيير الكاميرا غير مدعوم في هذه النسخة');
+  }
+
+  /* ---------- Save Record ---------- */
+  function saveRecord() {
+    if (!currentCategory) { toast('يرجى اختيار نوع البلاغ'); return; }
+    if (!lastLocation) { toast('جارٍ تحديد الموقع، يرجى الانتظار'); return; }
+
+    // Collect all form fields dynamically
+    const formData = {};
+
+    // Basic fields
+    formData.user = currentUser;
+    formData.timestamp = new Date().toISOString();
+    formData.date = new Date().toLocaleString('ar-SA');
+    formData.lat = lastLocation.lat;
+    formData.lon = lastLocation.lon;
+    formData.accuracy = lastAccuracy || 0;
+    formData.categoryKey = currentCategory.key;
+    formData.categoryName = currentCategory.name;
+    formData.categoryColor = currentCategory.color;
+    formData.description = document.getElementById('inp-desc').value.trim();
+
+    // Collect all input fields dynamically
+    const formElements = document.querySelectorAll('.field input, .field textarea');
+    formElements.forEach(el => {
+      const name = el.id;
+      if (name) {
+        formData[name] = el.value.trim();
+      }
+    });
+
+    // Collect photo fields
+    formData.photos = photos.filter(p => p !== null);
+
+    const record = {
+      id: Date.now().toString(36) + Math.random().toString(36).slice(2,7),
+      user: formData.user,
+      timestamp: formData.timestamp,
+      date: formData.date,
+      lat: formData.lat,
+      lon: formData.lon,
+      accuracy: formData.accuracy,
+      categoryKey: formData.categoryKey,
+      categoryName: formData.categoryName,
+      categoryColor: formData.categoryColor,
+      description: formData.description,
+      photos: formData.photos
+    };
+
+    const records = JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]');
+    records.push(record);
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(records));
+    toast('تم حفظ التسجيل');
+    photos = [null, null, null];
+    [0,1,2].forEach(i => {
+      const slot = document.querySelectorAll('.photo-slot')[i];
+      slot.classList.remove('has-photo');
+      slot.innerHTML = `<i class="fa-solid fa-camera" style="font-size:1.4rem; margin-bottom:4px;"></i><span>صورة ${i+1}</span>`;
+      document.getElementById('photo-input-'+i).value = '';
+    });
+    document.getElementById('inp-desc').value = '';
+    show('screen-records');
+  }
+
+  /* ---------- Records List ---------- */
+  function renderRecords() {
+    const records = JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]');
+    const list = document.getElementById('records-list');
+    const empty = document.getElementById('records-empty');
+    list.innerHTML = '';
+    if (records.length === 0) {
+      empty.classList.remove('hidden');
+      return;
+    }
+    empty.classList.add('hidden');
+    records.slice().reverse().forEach(r => {
+      const el = document.createElement('div');
+      el.className = 'record-item';
+      const photosHTML = r.photos && r.photos.length ? r.photos.map((p,i)=>`<img src="${p}" alt="صورة ${i+1}" onclick="app.previewRecordPhoto('${r.id}', ${i})">`).join('') : '';
+
+      // Build extra fields display
+      const extraFields = [];
+      const categoryKey = r.categoryKey;
+      const fieldKeys = getFieldsForCategory(categoryKey).map(f => f.id);
+      fieldKeys.forEach(key => {
+        const val = r[key] || '';
+        if (val) extraFields.push(`<span class=\"extra-field\" style=\"font-size:0.75rem;color:#64748b;margin-right:8px;\">${val}</span>`);
+      });
+
+      el.innerHTML = `
+        <div class="row">
+          <span class="cat" style="background:rgba(59,130,246,0.12);color:#93c5fd">${r.categoryName}</span>
+          <span class="time">${r.date}</span>
+        </div>
+        ${extraFields.length ? `<div class="extra-fields">${extraFields.join('')}</div>` : ''}
+        <div class="desc">${escapeHtml(r.description || '(بدون وصف)')}</div>
+        ${photosHTML ? `<div class="photos">${photosHTML}</div>` : ''}
+        <div class="meta">المستخدم: ${escapeHtml(r.user)} ・ الدقة: ${Math.round(r.accuracy||0)} قدم ・ الإحداثيات: ${r.lat.toFixed(5)}, ${r.lon.toFixed(5)}</div>
+      `;
+      list.appendChild(el);
+    });
+  }
+
+  function getFieldsForCategory(categoryKey) {
+    const fieldSets = {
+      emergency: [
+        { id: 'emergency_type', label: 'نوع الطوارئ', placeholder: 'مثال: حريق، غرق، انهيار' },
+        { id: 'priority_level', label: 'مستوى الأولوية', placeholder: 'مرتفع / متوسط / منخفض' },
+        { id: 'people_involved', label: 'عدد الأشخاص المتضررين', placeholder: 'مثال: 5' }
+      ],
+      sign: [
+        { id: 'sign_type', label: 'نوع اللوحة', placeholder: 'مثال: تحذير، إرشاد، تنظيم' },
+        { id: 'sign_condition', label: 'حالة اللوحة', placeholder: 'مثال: سليمة، مكسورة، مفقودة' },
+        { id: 'sign_location', label: 'موقع اللوحة', placeholder: 'مثال: تقاطع الكورنيش' }
+      ],
+      marker: [
+        { id: 'marker_type', label: 'نوع العلامة', placeholder: 'مثال: مخروطي، تحذيري، إرشادي' },
+        { id: 'marker_color', label: 'لون العلامة', placeholder: 'مثال: أحمر، أصفر، أزرق' },
+        { id: 'marker_status', label: 'حالة العلامة', placeholder: 'مثال: موجودة، مفقودة، تالفة' }
+      ],
+      litter: [
+        { id: 'litter_type', label: 'نوع النفايات', placeholder: 'مثال: بلاستيك، زجاج، عضوية' },
+        { id: 'litter_volume', label: 'الحجم المقدر', placeholder: 'مثال: صغير، متوسط، كبير' },
+        { id: 'litter_location', label: 'موقع النفايات', placeholder: 'مثال: جانب الطريق' }
+      ],
+      vegetation: [
+        { id: 'veg_type', label: 'نوع النبات', placeholder: 'مثال: شجرة، شجيرة، عشب' },
+        { id: 'veg_condition', label: 'حالة النبات', placeholder: 'مثال: صحي، جاف، متدلي' },
+        { id: 'veg_location', label: 'موقع النبات', placeholder: 'مثال: حديقة عامة، جانب الطريق' }
+      ],
+      roadkill: [
+        { id: 'animal_type', label: 'نوع الحيوان', placeholder: 'مثال: كلب، قطة، طائر' },
+        { id: 'animal_size', label: 'حجم الحيوان', placeholder: 'مثال: صغير، متوسط، كبير' },
+        { id: 'animal_location', label: 'موقع الحيوان', placeholder: 'مثال: وسط الطريق، كتف الطريق' }
+      ],
+      rubble: [
+        { id: 'rubble_type', label: 'نوع الأنقاض', placeholder: 'مثال: إسمنت، حجارة، حديد' },
+        { id: 'rubble_volume', label: 'الحجم المقدر', placeholder: 'مثال: صغير، متوسط، كبير' },
+        { id: 'rubble_location', label: 'موقع الأنقاض', placeholder: 'مثال: جانب الرصيف، وسط الطريق' }
+      ],
+      other: [
+        { id: 'other_detail', label: 'تفاصيل البلاغ', placeholder: 'أضف تفاصيل إضافية' }
+      ]
+    };
+
+    return fieldSets[categoryKey] || fieldSets.other;
+  }
+  function previewRecordPhoto(recordId, idx) {
+    const records = JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]');
+    const r = records.find(x => x.id === recordId);
+    if (!r || !r.photos[idx]) return;
+    document.getElementById('photo-preview-img').src = r.photos[idx];
+    document.getElementById('modal-photo').classList.add('active');
+    // store for close
+    document.getElementById('modal-photo').dataset.recordId = recordId;
+    document.getElementById('modal-photo').dataset.photoIdx = idx;
+  }
+
+  /* ---------- CSV Export ---------- */
+  function escapeCSV(v) {
+    if (v === null || v === undefined) return '';
+    s = String(v);
+    if (s.includes(',') || s.includes('"') || s.includes('\n')) return '"' + s.replace(/"/g, '""') + '"';
+    return s;
+  }
+  function exportCSV() {
+    const records = JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]');
+    if (records.length === 0) { toast('لا توجد بيانات للتصدير'); return; }
+
+    // Get field headers from first record's category
+    let fieldHeaders = [];
+    if (records.length > 0) {
+      const firstCat = records[0].categoryKey;
+      const fields = getFieldsForCategory(firstCat);
+      fieldHeaders = fields.map(f => f.label);
+    }
+
+    const headers = ['المعرف','التاريخ والوقت','التاريخ','المستخدم','العرض','الطول','دقة الموقع (قدم)','التصنيف','الوصف','عدد الصور'];
+    // Add dynamic field headers
+    headers.push(...fieldHeaders.map(h => h.replace(/ /g, '_').replace(/[؀-ۿ]/g, '')));
+    // Add photo columns
+    headers.push('صورة 1','صورة 2','صورة 3');
+
+    const rows = records.map(r => {
+      const row = [
+        r.id, r.timestamp, r.date, r.user, r.lat, r.lon, r.accuracy, r.categoryName, r.description, r.photos ? r.photos.length : 0
+      ];
+
+      // Add dynamic field values
+      const fields = getFieldsForCategory(r.categoryKey);
+      fields.forEach(f => {
+        row.push(r[f.id] || '');
+      });
+
+      // Add photos
+      for (let i = 0; i < 3; i++) {
+        row.push(r.photos && r.photos[i] ? r.photos[i] : '');
+      }
+      return row;
+    });
+
+    let csv = headers.map(escapeCSV).join(',') + '\n';
+    rows.forEach(row => { csv += row.map(escapeCSV).join(',') + '\n'; });
+    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'field_records_' + new Date().toISOString().slice(0,16).replace(/:/g,'-') + '.csv';
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+    toast('تم تصدير ملف CSV');
+  }
+
+  /* ---------- Utils ---------- */
+  function toast(msg) {
+    const t = document.getElementById('toast');
+    t.textContent = msg;
+    t.classList.add('show');
+    setTimeout(() => t.classList.remove('show'), 2200);
+  }
+  function escapeHtml(s) {
+    const div = document.createElement('div');
+    div.textContent = s;
+    return div.innerHTML;
+  }
+
+  /* ---------- Public API ---------- */
+  return {
+    show, goHome, goBack, goBackToCats, openLogin, closeLogin, enterAsGuest, doLogin, logout,
+    selectCategory, initGPS, handlePhoto, removePhoto, renderPhotoSlot, previewPhoto, closePhoto,
+    saveRecord, renderRecords, exportCSV, previewRecordPhoto
+  };
+})();
+
+// expose globally for inline onclick
+window.app = app;
+
+// initialize
+app.show('screen-welcome');
+</script>
+
+</body>
+</html>
